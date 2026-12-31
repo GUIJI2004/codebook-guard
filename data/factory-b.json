@@ -1,0 +1,10 @@
+{
+  "factory": "B",
+  "revision": "1",
+  "field": "status",
+  "codes": {
+    "0": "pass",
+    "1": "fail",
+    "9": "uninspected"
+  }
+}

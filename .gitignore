@@ -1,0 +1,8 @@
+node_modules/
+.local/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+/比赛.md

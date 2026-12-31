@@ -1,0 +1,17 @@
+{
+  "batchSha256": "c214d6a77295a7f138ddcc6ae0ed6a0a4c9125cf343069d7dc41fc619b47bd1c",
+  "deliveries": [
+    {
+      "factory": "A",
+      "revision": "1",
+      "sha256": "ea627ae0bc98a6cabe809db3bc3ddeb5e7bb96c521052fa5bcdd20c50f88f76a",
+      "stateRoot": "sha256-e08e0cbc2d4880bacff3db6fa548652b73522ff599b120c194f4eb9a1a8bf82f"
+    },
+    {
+      "factory": "B",
+      "revision": "1",
+      "sha256": "85d553d9a532ef582c50f5f1ed0682ddae693771a82331fb7729c41dae288c08",
+      "stateRoot": "sha256-a2a5b7d2d88d0f21fc9caedc2ef8713a5a62d85715fd08250e04b22900050552"
+    }
+  ]
+}
