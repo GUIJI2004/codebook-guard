@@ -2,7 +2,7 @@
 
 A batch arrives with four inspection statuses, **1, 1, 0, 9**. Did two products pass, or just one? The answer depends on which factory sent the batch. Both factories can provide a valid Knolo search receipt.
 
-This local demonstration for [Knolo Challenge #294, Lane 3](https://github.com/HiveForensics-AI/knolo-core/issues/294) uses two fictional deliveries with identical CSV bytes. The receiver selects the expected factory from a trusted delivery manifest before interpreting a row.
+This local demonstration for [Knolo Challenge #294, Lane 3](https://github.com/HiveForensics-AI/knolo-core/issues/294) uses two fictional deliveries with identical CSV bytes. The receiver selects the expected factory from a trusted delivery manifest before interpreting a row. [Lost the labels?](#when-the-shipping-labels-are-lost) A count of lots can sometimes settle a shipment-level question even then.
 
 | Expected delivery | Code 1 | Code 0 | Code 9 | Correct pack | Other valid pack |
 | --- | --- | --- | --- | --- | --- |
@@ -28,6 +28,31 @@ The first command installs locked dependencies. The checks run locally without a
 4. [Check the delivery](src/assess.mjs) against the [fixed pins and CSV digest](data/manifest.json). Try both correct pairings and both swaps. Only matching deliveries reach the [calculator](src/quality.mjs).
 
 The archived evidence lives in [evidence/A](evidence/A/) and [evidence/B](evidence/B/). A fresh run writes only to a new directory under `.local/`. The check compares the rebuilt images and policies with the archived copies. The images must match the pinned digests across runs. Receipt IDs and timestamps may vary. Keep machine-specific configurations and raw audit directories local.
+
+## When the shipping labels are lost
+
+A receiving clerk has two lots, `0` and `00`. A separate ledger says one whole lot came from A and the other from B. Can the shipment reach a **fictional target of 75%** of inspected products passing?
+
+| Sender of lot 1 | Sender of lot 2 | Passing | Consistent with the ledger? |
+| --- | --- | --- | --- |
+| A | A | 0/3 | No |
+| A | B | 2/3 | Yes |
+| B | A | 1/3 | Yes |
+| B | B | 3/3 | No |
+
+Without the count the answer is `ASK`. With the count the answer is `BELOW`, even though the clerk cannot identify a single passing product. The [solver](src/bounds.mjs) uses the two codebooks just retrieved over MCP and checked against the manifest. The ledger is a separate, trusted input. Neither search verifies it.
+
+Try a copy of [receiving.json](data/receiving.json) with `npm run verify -- my-ledger.json`. Each string is one lot, one status digit per product. Keep leading zeros. The inclusive `aCount` range counts **lots from A**, including lots with only uninspected products. Set the two flags to true only if every lot comes from a single factory and A and B are the only possible sources.
+
+| `lots` | `aCount` | Passing bounds | Decision |
+| --- | --- | --- | --- |
+| `["111","000"]` | `[1,1]` | 0–6 of 6 | ASK |
+| `["119","119","119","119"]` | `[3,3]` | 6 of 8 | MEETS |
+| same four lots | `[2,4]` | 4–8 of 8 | ASK |
+
+`lo` and `hi` are attainable extremes. `low` and `high` give one sender string for each, in input order. Intermediate counts can be impossible. `MEETS` requires even the minimum to reach the target, `BELOW` requires even the maximum to miss it. For `ASK`, recover more shipping information. These are aggregate checks only. Do not use them to release individual products.
+
+Start with every lot assigned to B. Switching one to A changes the passing count by its A passes minus its B passes. For exactly *k* switches, the *k* smallest changes minimize the total by an exchange argument. The *k* largest maximize it. Scan both sorted prefix sums over the allowed counts. This costs O(rows + lots × log(lots)) time. The two books must agree on which products are inspected, and at least one must be inspected. [Tests](tests/bounds.test.mjs) compare both witnesses and decisions with every assignment on 10,756 small inputs.
 
 ## Replay the archived searches
 

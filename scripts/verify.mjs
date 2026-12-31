@@ -7,6 +7,8 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 import { assess } from '../src/assess.mjs';
+import { solve } from '../src/bounds.mjs';
+
 const root = resolve(import.meta.dirname, '..');
 const read = file => readFile(file, 'utf8');
 const query = 'inspection status';
@@ -114,6 +116,8 @@ async function verify(factory, dir) {
   return { verification, book };
 }
 
+if (process.argv.length > 3) throw new Error('Usage: node scripts/verify.mjs [ledger.json]');
+const ledger = JSON.parse(await read(process.argv[2] ?? join(root, 'data/receiving.json')));
 const manifest = JSON.parse(await read(join(root, 'data/manifest.json')));
 const batch = await readFile(join(root, 'data/batch.csv'));
 await mkdir(join(root, '.local'), { recursive: true });
@@ -126,4 +130,11 @@ for (const [factory, correct, swapped, passed] of [['A', a, b, 2], ['B', b, a, 1
   assert.throws(() => assess(batch, manifest, factory, swapped), /Codebook pin mismatch/);
   console.log(factory + ' | ' + result.passed + '/3 passed | swapped codebook rejected');
 }
+// Use only the two cards retrieved and pinned above. The new ledger is
+// supplied by the receiver and is outside the scope of the search receipts.
+const books = [a.book, b.book];
+const result = solve(ledger.lots, ledger.aCount, books, ledger);
+const unrestricted = solve(ledger.lots, [0, ledger.lots.length], books, ledger);
+console.log('At least 75% of inspected products passing?');
+console.log(JSON.stringify({ unrestricted, withLedger: result }, null, 2));
 console.log('Local artifacts: ' + run);

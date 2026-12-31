@@ -1,0 +1,6 @@
+{
+  "pureLots": true,
+  "closedPair": true,
+  "lots": ["0", "00"],
+  "aCount": [1, 1]
+}
