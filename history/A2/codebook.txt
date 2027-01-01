@@ -1,0 +1,2 @@
+Inspection status codebook
+{"factory":"A","revision":"2","field":"status","codes":{"0":"pass","1":"fail","9":"uninspected"}}

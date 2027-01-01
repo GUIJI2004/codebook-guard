@@ -21,6 +21,8 @@ Uninspected products stay out of the denominator. If no products were inspected,
 
 **A correction arrived before the record it replaces. Is 100% still possible?** [Replay a retest log](RETESTS.md). Two products have conflicting tests, but checking just one of them settles the printed number.
 
+**Which old decisions should we reopen?** [Replay six orders after a correction](history/README.md). Dock-12 changes from two passes to one. Dock-15 keeps one pass, but its new receipt could not have justified the original decision. Run `node scripts/history.mjs` after installation.
+
 ## Check a decision in your browser
 
 Open [desk.html](desk.html) from a downloaded copy in a modern browser. The example runs offline with JavaScript and does not need npm. GitHub displays the file as source.
@@ -40,7 +42,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run check
 ```
 
-The first command installs locked dependencies. The checks run locally without a model, API key, database or hosted service. Run `npm test` to check the calculator, delivery rules and archived evidence. Run `npm run verify` to rebuild the images and exercise the live stdio server.
+The first command installs locked dependencies. The checks run locally without a model, API key, database or hosted service. Run `npm test` to check the calculator, delivery rules and archived evidence. Run `npm run verify` to rebuild the original factory images and exercise the live stdio server. The tests also rebuild the [two amendments](history/README.md) and replay the six orders.
 
 For the receiver alone, run `npm run handoff`. This verifies both archived receipts, reads the two cards over MCP and checks [the published comparison](HANDOFF.md) against seven freshly computed results. It needs neither the factory source JSON nor a rebuild.
 

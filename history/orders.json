@@ -1,0 +1,62 @@
+[
+  {
+    "order": "Dock-12",
+    "fromDay": 12,
+    "untilDay": 13,
+    "asOf": 1,
+    "recordedPasses": 2,
+    "recordedReceipts": [
+      "qr_88775cf3935b456fb837ff20"
+    ]
+  },
+  {
+    "order": "Dock-15",
+    "fromDay": 15,
+    "untilDay": 16,
+    "asOf": 2,
+    "recordedPasses": 1,
+    "recordedReceipts": [
+      "qr_5acbc26988794eae8f9aa076"
+    ]
+  },
+  {
+    "order": "Dock-16",
+    "fromDay": 16,
+    "untilDay": 17,
+    "asOf": 3,
+    "recordedPasses": 1,
+    "recordedReceipts": [
+      "qr_27de8ea8c7ba48e697d48731"
+    ]
+  },
+  {
+    "order": "Dock-09",
+    "fromDay": 9,
+    "untilDay": 11,
+    "asOf": 1,
+    "recordedPasses": 2,
+    "recordedReceipts": [
+      "qr_88775cf3935b456fb837ff20"
+    ]
+  },
+  {
+    "order": "Dock-20",
+    "fromDay": 20,
+    "untilDay": 21,
+    "asOf": 1,
+    "recordedPasses": 2,
+    "recordedReceipts": [
+      "qr_88775cf3935b456fb837ff20"
+    ]
+  },
+  {
+    "order": "Dock-14",
+    "fromDay": 14,
+    "untilDay": 16,
+    "asOf": 2,
+    "recordedPasses": 1,
+    "recordedReceipts": [
+      "qr_5acbc26988794eae8f9aa076"
+    ]
+  }
+]

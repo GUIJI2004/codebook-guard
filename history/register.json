@@ -1,0 +1,48 @@
+{
+  "factory": "A",
+  "batchSha256": "c214d6a77295a7f138ddcc6ae0ed6a0a4c9125cf343069d7dc41fc619b47bd1c",
+  "through": 4,
+  "pins": {
+    "1": {
+      "sha256": "ea627ae0bc98a6cabe809db3bc3ddeb5e7bb96c521052fa5bcdd20c50f88f76a",
+      "stateRoot": "sha256-e08e0cbc2d4880bacff3db6fa548652b73522ff599b120c194f4eb9a1a8bf82f",
+      "receipt": "qr_88775cf3935b456fb837ff20"
+    },
+    "2": {
+      "sha256": "8a49cb35a063e4cdbb6bbeb8ad4d09407552e57abff409ef5419239bec27cb6d",
+      "stateRoot": "sha256-5ede9b7e708d3f67b56444064e754588386de63e3586a820253ad1690dc40315",
+      "receipt": "qr_5acbc26988794eae8f9aa076"
+    },
+    "3": {
+      "sha256": "b99dbf42481d32613fa4fb2762dcbc0d9ccd92a8de87a82cce945ff8e337e4e8",
+      "stateRoot": "sha256-890ed3857c690c3b6e3bd6b65535e917286eea58f34db7688f291f1b869b1bdd",
+      "receipt": "qr_27de8ea8c7ba48e697d48731"
+    }
+  },
+  "notices": [
+    {
+      "seq": 1,
+      "fromDay": 1,
+      "untilDay": 31,
+      "revision": "1"
+    },
+    {
+      "seq": 2,
+      "fromDay": 10,
+      "untilDay": 20,
+      "revision": "2"
+    },
+    {
+      "seq": 3,
+      "fromDay": 15,
+      "untilDay": 18,
+      "revision": "3"
+    },
+    {
+      "seq": 4,
+      "fromDay": 16,
+      "untilDay": 17,
+      "revision": null
+    }
+  ]
+}
