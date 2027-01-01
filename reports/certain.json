@@ -1,0 +1,31 @@
+{
+  "ledger": {
+    "pureLots": true,
+    "closedPair": true,
+    "lots": [
+      "1109"
+    ],
+    "aCount": [
+      1,
+      1
+    ]
+  },
+  "claims": [
+    {
+      "id": "inspected",
+      "field": "YIELD",
+      "lots": [
+        1
+      ],
+      "value": 67
+    },
+    {
+      "id": "delivered",
+      "field": "SHARE",
+      "lots": [
+        1
+      ],
+      "value": 50
+    }
+  ]
+}

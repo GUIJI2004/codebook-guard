@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { buildBox, exportBox, mcpBinPath } from '@knolo/box';
-import { Client } from '@modelcontextprotocol/client';
-import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { buildCard, retrieve, exportSearch } from '../src/build.mjs';
 
 import { assess } from '../src/assess.mjs';
 import { solve } from '../src/bounds.mjs';
@@ -14,65 +11,14 @@ const read = file => readFile(file, 'utf8');
 const query = 'inspection status';
 
 async function build(factory, dir) {
-  const source = join(dir, 'source');
-  await mkdir(source, { recursive: true });
   const book = JSON.parse(await read(join(root, 'data', 'factory-' + factory.toLowerCase() + '.json')));
   const card = 'Inspection status codebook\n' + JSON.stringify(book, null, 2) + '\n';
-  await writeFile(join(source, 'codebook.txt'), card);
-  const config = {
-    output: join(dir, 'box'), grokHome: dir,
-    agents: ['box'], agentId: 'box', autoRebuild: false,
-    scopes: {
-      files: { roots: [source] }, skills: { roots: [] },
-      memory: { roots: [] }, transcripts: { roots: [] },
-    },
-  };
-  const pins = await buildBox(config);
-  assert.deepEqual(Object.keys(pins.scopes), ['files']);
-  assert.deepEqual(pins.skipped, []);
-  const report = await exportBox({
-    config, out: join(dir, 'export'), license: 'Apache-2.0', scopes: ['files'],
-  });
-  assert.equal(report.ok, true, JSON.stringify(report.findings));
-  assert.deepEqual(report.overrides, []);
-  const { sha256, stateRoot } = pins.scopes.files;
-  return { sha256, stateRoot, card, configPath: join(config.output, 'knolo-mcp.json') };
-}
-
-async function retrieve(configPath) {
-  const client = new Client({ name: 'codebook-guard', version: '0.1.0' });
-  const transport = new StdioClientTransport({
-    command: process.execPath, args: [mcpBinPath(), '--config', configPath],
-  });
-  async function call(name, args) {
-    const result = await client.callTool({ name, arguments: args });
-    assert(!result.isError, JSON.stringify(result.content));
-    return result.structuredContent ?? JSON.parse(result.content[0].text);
-  }
-  try {
-    await client.connect(transport);
-    const search = await call('knolo_search', { query });
-
-    assert.equal(search.hits.length, 1);
-    const { imageId, objectId, stateRoot } = search.hits[0];
-    const chunk = await call('knolo_get', { imageId, objectId, stateRoot });
-
-    return { search, chunk };
-  } finally {
-    await client.close();
-  }
-}
-
-function receipt(...args) {
-  const cli = join(root, 'node_modules/@knolo/cli/bin/knolo.mjs');
-  return JSON.parse(execFileSync(process.execPath, [cli, 'receipt', ...args], {
-    encoding: 'utf8', timeout: 30000,
-  }));
+  return buildCard(dir, card);
 }
 
 async function verify(factory, dir) {
   const pack = await build(factory, dir);
-  const { search, chunk } = await retrieve(pack.configPath);
+  const { search, chunk } = await retrieve(pack.configPath, query);
   const hit = search.hits[0];
   assert.equal(hit.match, 'all');
   assert.equal(hit.stateRoot, pack.stateRoot);
@@ -83,34 +29,11 @@ async function verify(factory, dir) {
   assert.equal(card, pack.card.trimEnd(), 'Incomplete or different codebook');
   const book = JSON.parse(card.slice(card.indexOf('\n') + 1));
 
-  const output = join(dir, 'evidence');
-  await mkdir(output);
-  await copyFile(join(dir, 'export/files.v5'), join(output, 'files.v5'));
-  await copyFile(join(dir, 'box/policy.json'), join(output, 'policy.json'));
+  const { verification, output } = await exportSearch(dir, pack, hit, query);
   for (const name of ['files.v5', 'policy.json']) {
     const archived = await readFile(join(root, 'evidence', factory, name));
     const rebuilt = await readFile(join(output, name));
     assert.ok(rebuilt.equals(archived), factory + ': rebuilt ' + name + ' differs from archive');
-  }
-  const bundle = join(output, 'receipt.json');
-  const image = join(output, 'files.v5');
-  const exported = receipt('export', hit.receiptId, '--config', pack.configPath,
-    '--redact', '--out', bundle);
-  assert.equal(exported.ok, true);
-  const verification = receipt('verify', bundle, '--pack', image);
-  assert.equal(verification.ok, true);
-  assert.equal(verification.redactedCaller, true);
-  assert.equal(verification.receiptId, hit.receiptId);
-  assert.equal(verification.byteSha256, pack.sha256);
-  assert.equal(verification.stateRoot, pack.stateRoot);
-  const record = JSON.parse(await read(bundle)).receipt;
-  assert.equal(record.query, query);
-  assert.deepEqual(record.returned, [{objectId: hit.objectId, start: hit.start, end: hit.end}]);
-  const citation = receipt('cite', bundle, '--pack', image);
-  assert.equal(citation.version, 'knolo-verified-answer-v1');
-  assert.deepEqual(citation.pack, { byteSha256: pack.sha256, stateRoot: pack.stateRoot });
-  for (const [name, value] of [['verify', verification], ['cite', citation]]) {
-    await writeFile(join(output, name + '.json'), JSON.stringify(value, null, 2) + '\n');
   }
   console.log(factory + ' | search replayed and cited | ' + hit.receiptId);
   return { verification, book };

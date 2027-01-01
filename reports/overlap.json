@@ -1,0 +1,44 @@
+{
+  "ledger": {
+    "pureLots": true,
+    "closedPair": true,
+    "lots": [
+      "1",
+      "1",
+      "1"
+    ],
+    "aCount": [
+      1,
+      2
+    ]
+  },
+  "claims": [
+    {
+      "id": "dock",
+      "field": "GOOD",
+      "lots": [
+        1,
+        2
+      ],
+      "value": 1
+    },
+    {
+      "id": "shift",
+      "field": "GOOD",
+      "lots": [
+        2,
+        3
+      ],
+      "value": 1
+    },
+    {
+      "id": "sample",
+      "field": "GOOD",
+      "lots": [
+        1,
+        3
+      ],
+      "value": 1
+    }
+  ]
+}

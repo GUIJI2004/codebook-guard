@@ -9,11 +9,13 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "test": "node --test \"tests/*.test.mjs\"",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\"",
     "verify": "node scripts/verify.mjs",
     "receive": "node scripts/receive.mjs",
     "handoff": "node scripts/handoff.mjs",
-    "check": "npm test && npm run verify && npm run handoff"
+    "check": "npm test && npm run verify && npm run handoff && npm run check:reports",
+    "reconcile": "node scripts/reconcile.mjs",
+    "check:reports": "node scripts/build-report.mjs && node scripts/reconcile.mjs --check"
   },
   "dependencies": {
     "@knolo/box": "0.1.2",
