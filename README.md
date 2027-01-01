@@ -17,6 +17,8 @@ Uninspected products stay out of the denominator. If no products were inspected,
 
 **Can three reports each look right and still contradict one another?** Three overlapping pairs of lots each claim one pass. Every pair of claims can be true. [Check all three together](RECONCILE.md) using the two original factory images and a third pinned dictionary for the report fields.
 
+**Which original label should you request?** [Try three versions of one shipment](COLLECT.md). The same three report totals can be undecided, certain or impossible depending on the original label on lot 2.
+
 ## Reproduce locally
 
 Use Node.js 24 and npm. From the repository root, run
