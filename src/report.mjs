@@ -126,7 +126,7 @@ export function compile(input, books, dictionary) {
 // A row spans a cut if sender choices on both sides can change its total.
 // Compare the input order with a stable grouping by affected rows. This
 // heuristic changes work, never the set of allowed assignments.
-function arrange(rows, n) {
+export function arrange(rows, n) {
   const original = Array.from({ length: n }, (_, i) => i);
   const masks = original.map((i) =>
     rows.reduce((mask, row, r) => {
@@ -159,7 +159,7 @@ function arrange(rows, n) {
     }
     return { ...row, increments, min, max };
   });
-  return { ordered, restore: (w) => inverse.map((i) => w[i]).join('') };
+  return { ordered, order, restore: (w) => inverse.map((i) => w[i]).join('') };
 }
 
 // Track each open subtotal only until it becomes impossible or guaranteed.

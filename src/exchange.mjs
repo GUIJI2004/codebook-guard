@@ -7,17 +7,21 @@ export function exchange(input, books, dict, depth = 0, starts = 12, steps = 96)
       lots,
       aCount: [lo, hi],
     } = input.ledger,
-    n = lots.length,
-    m = rows.length;
+    n = lots.length;
+  return exchangeRows(rows, n, lo, hi, depth, starts, steps);
+}
+
+export function exchangeRows(rows, n, lo, hi, depth, starts, steps, initial = 11339) {
+  const m = rows.length;
   const unknown = { status: 'INDETERMINATE', reason: 'NO_PAIR_FOUND' };
   if (lo !== hi || !lo || lo === n || rows.some((r) => r.low > r.high)) return unknown;
-  const delta = lots.map((_, i) => rows.map((r) => r.increments[i][0] - r.increments[i][1]));
+  const delta = Array.from({ length: n }, (_, i) => rows.map((r) => r.increments[i][0] - r.increments[i][1]));
   const base = rows.map((r) => r.increments.reduce((s, x) => s + x[1], 0));
   const cost = (j, x) => Math.max(rows[j].low - x, 0, x - rows[j].high);
   const check = (w) => rows.every((r) => r.read(w) === r.value);
   let yes,
     no,
-    seed = 11339,
+    seed = initial,
     trials = 0;
   const rand = (k) =>
     Math.floor(((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296) * k);

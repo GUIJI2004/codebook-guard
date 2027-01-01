@@ -8,6 +8,10 @@ export function prove(input, books, dictionary, maxRows = 4) {
   const rows = compile(input, books, dictionary);
   const [lo, hi] = input.ledger.aCount,
     n = input.ledger.lots.length;
+  return proveRows(rows, n, lo, hi, maxRows);
+}
+
+export function proveRows(rows, n, lo, hi, maxRows) {
   const data = rows.map((r) => ({
     id: r.id,
     low: r.low,

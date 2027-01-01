@@ -40,6 +40,21 @@ node scripts/receive.mjs data/question.json data/rechecked.json
 
 Look at `supplied` in the JSON. The first run requests lot 3. The second asks to recheck the copy. The last finds 4 of 4 under the supplied count. Under `ifCountOffByOne`, the same evidence still leaves the answer open. [The receiving guide](RECEIVING.md) explains the shortest request, partial returns and the error assumptions.
 
+## Two identical reports, opposite decisions
+
+After installation, run this single command to replay three pinned images and simulate two deliveries.
+
+```sh
+node scripts/dock.mjs
+```
+
+| Delivery | Original on lot 2 | Matching ticket | Other delivery’s ticket |
+| --- | --- | --- | --- |
+| DOCK-17 | B | CERTAIN | Rejected |
+| DOCK-18 | A | IMPOSSIBLE | Rejected |
+
+Both use **the same report bytes**. The receipts identify the definitions used for both deliveries. An independent delivery reference keeps the two returns apart. [Issue and return your own ticket](TICKET.md) or [inspect a 48-lot pickup proof](COLLECT.md#checking-a-large-pickup).
+
 ## What a full check does
 
 1. [Build two V5 images](scripts/verify.mjs) with Knolo Box from the [A](data/factory-a.json) and [B](data/factory-b.json) mappings. Only the generated text card for that factory is in scope. Export checks run without overrides.

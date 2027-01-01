@@ -1,3 +1,6 @@
+import { cover } from './cover.mjs';
+import { frontier } from './frontier.mjs';
+import { proveRows } from './proof.mjs';
 import { repeated } from './repeated.mjs';
 import { compile, ReportError } from './report.mjs';
 
@@ -267,6 +270,31 @@ export function collect(input, books, dictionary) {
   if (result.status === 'INDETERMINATE' || result.pickup?.state === 'UNAVAILABLE') {
     const compressed = repeated(rows, ids.length, lo, hi);
     if (compressed.status !== 'INDETERMINATE') result = compressed;
+  }
+  if (result.status === 'INDETERMINATE' || result.pickup?.state === 'UNAVAILABLE') {
+    const n = ids.length;
+    const proof = proveRows(rows, n, lo, hi, 3);
+    const graph = proof.certificate ? null : frontier(rows, n, lo, hi);
+    if (graph || proof.certificate) {
+      let total = 0n;
+      for (let k = lo; k <= hi; k++) total += choose(n, k);
+      const count = graph?.count ?? 0n;
+      result = {
+        status: !count ? 'IMPOSSIBLE' : count === total ? 'CERTAIN' : 'POSSIBLE',
+        assignments: String(total), supporting: String(count),
+        witness: graph?.witness ?? null, counterexample: counter(rows, n, lo, hi) ?? null,
+        pickup: graph?.pickup ?? { state: 'EXACT', minimum: 0, options: [[]] },
+        ...(graph ? { basis: 'DIAGRAM', states: graph.states }
+          : { basis: 'RESIDUAL_CONTRADICTION', certificate: proof.certificate }),
+      };
+    }
+  }
+  if (lo === hi && result.status === 'INDETERMINATE') {
+    const plan = cover(rows, ids.length, lo);
+    if (plan) {
+      plan.certificate.examples = plan.certificate.examples.map(expand);
+      result = plan;
+    }
   }
   for (const key of ['witness', 'counterexample'])
     if (result[key]) result[key] = expand(result[key]);

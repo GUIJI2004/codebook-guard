@@ -217,9 +217,40 @@ test('under a free count an irrelevant group can stay entirely unobserved', () =
   assert.deepEqual(r.pickup.options, [x.claims[0].lots]);
 });
 
-test('the grouped fallback does not fabricate counts when many columns differ', () => {
+test('a swap cover certifies the dense pickup without claiming a count', () => {
   const x = example('dense');
   const r = run(x, collect);
-  assert.equal(r.status, 'INDETERMINATE');
+  assert.equal(r.basis, 'SWAP_COVER');
+  assert.equal(r.status, 'POSSIBLE');
   assert.equal(r.supporting, undefined);
+  assert.equal(r.assignments, undefined);
+  const ids = x.ledger.lots.map((_, i) => i);
+  const good = w => x.claims.every(c => c.field === 'GOOD' && c.lots.reduce((t, i) =>
+    t + (w[i - 1] === 'A' ? x.ledger.lots[i - 1].length : 0), 0) === c.value);
+  const swap = (word, i, j) => {
+    const copy = [...word];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+    return copy.join('');
+  };
+  // Directly replay every pair on this all-ones example. Lots 17 and 24
+  // have the same length and occur in exactly the same reports.
+  assert.ok(x.ledger.lots.every(s => /^1+$/.test(s)));
+  assert.equal(x.ledger.lots[16], x.ledger.lots[23]);
+  assert.ok(x.claims.every(c => c.lots.includes(17) === c.lots.includes(24)));
+  const words = r.certificate.examples.flatMap(w => [w, swap(w, 16, 23)]);
+  for (const w of words) {
+    assert.match(w, /^[AB]{48}$/);
+    assert.equal(w.split('A').length - 1, 19);
+    assert.ok(good(w));
+  }
+  for (const i of ids) for (const j of ids) if (i < j) {
+    assert.equal(words.some(w => !good(swap(w, i, j))), !(i === 16 && j === 23));
+  }
+  assert.equal(r.pickup.minimum, 46);
+  assert.deepEqual(r.pickup.options, [ids.map(i => i + 1).filter(i => i !== 17 && i !== 24)]);
+  for (const w of [r.witness, r.counterexample]) {
+    const confirmed = r.pickup.options[0].map(i => [i, w[i-1]]);
+    assert.equal(run({ ...x, confirmed }, collect).status,
+      w === r.witness ? 'CERTAIN' : 'IMPOSSIBLE');
+  }
 });
