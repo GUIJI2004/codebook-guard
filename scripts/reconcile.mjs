@@ -6,16 +6,22 @@ import { collect } from '../src/joint.mjs';
 import { decide } from '../src/decide.mjs';
 import { seek } from '../src/witness.mjs';
 import { inspect } from '../src/inspect.mjs';
+import { retests } from '../src/retests.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const examples = ['gap', 'overlap', 'possible', 'certain', 'wrong-field', 'omitted'];
-const pair = args[0] === '--pair';
-const decision = args[0] === '--decide';
-const pickup = args[0] === '--collect';
-if (pair || decision || pickup) args.shift();
-if ((pair || decision || pickup) && !args.length) throw new Error('Provide at least one report');
-const check = !pickup && !decision && !pair && args.length === 1 && args[0] === '--check';
+const modes = new Map([
+  ['--retests', [retests, 'complete lot, independent live tests, numeric YIELD only']],
+  ['--collect', [collect, 'trusted originals, whole report only']],
+  ['--pair', [seek, 'opposite examples only, no counts']],
+  ['--decide', [decide, 'whole report only, evidence identified per result']],
+]);
+const mode = modes.get(args[0]);
+if (mode) args.shift();
+if (mode && !args.length) throw new Error('Provide at least one report');
+const [solve, scope] = mode ?? [undefined, 'ledger-compatible sender assignments, not probabilities'];
+const check = !mode && args.length === 1 && args[0] === '--check';
 const files =
   args.length && !check ? args : examples.map((name) => resolve(root, 'reports', name + '.json'));
 if (files.length > 64) throw new Error('Use up to 64 reports per invocation');
@@ -41,7 +47,7 @@ const results = files.map((file) => {
   } finally {
     if (fd !== undefined) closeSync(fd);
   }
-  return inspect(bytes, archive, pickup ? collect : pair ? seek : decision ? decide : undefined);
+  return inspect(bytes, archive, solve);
 });
 if (results.some((r) => ['INVALID', 'INDETERMINATE'].includes(r.status))) process.exitCode = 2;
 if (check) {
@@ -60,21 +66,4 @@ if (check) {
   assert.equal(results[1].review.length, 3);
   for (const [i, r] of results.entries())
     console.log(examples[i], r.status, r.supporting + '/' + r.assignments);
-} else
-  console.log(
-    JSON.stringify(
-      {
-        scope: pickup
-          ? 'trusted originals, whole report only'
-          : decision
-            ? 'whole report only, evidence identified per result'
-            : pair
-              ? 'opposite examples only, no counts'
-              : 'ledger-compatible sender assignments, not probabilities',
-        evidence: archive.evidence,
-        results,
-      },
-      null,
-      2,
-    ),
-  );
+} else console.log(JSON.stringify({ scope, evidence: archive.evidence, results }, null, 2));

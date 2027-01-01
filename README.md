@@ -19,6 +19,8 @@ Uninspected products stay out of the denominator. If no products were inspected,
 
 **Which original label should you request?** [Try three versions of one shipment](COLLECT.md). The same three report totals can be undecided, certain or impossible depending on the original label on lot 2.
 
+**A correction arrived before the record it replaces. Is 100% still possible?** [Replay a retest log](RETESTS.md). Two products have conflicting tests, but checking just one of them settles the printed number.
+
 ## Check a decision in your browser
 
 Open [desk.html](desk.html) from a downloaded copy in a modern browser. The example runs offline with JavaScript and does not need npm. GitHub displays the file as source.

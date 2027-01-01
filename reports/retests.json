@@ -1,0 +1,15 @@
+{
+  "factory": "A",
+  "products": ["001", "002", "003"],
+  "complete": true,
+  "independent": true,
+  "yieldPercent": 100,
+  "events": [
+    { "id": "a1", "product": "001", "status": "1", "replaces": ["a0"] },
+    { "id": "a2", "product": "001", "status": "9", "replaces": ["a0"] },
+    { "id": "b1", "product": "002", "status": "0", "replaces": [] },
+    { "id": "b2", "product": "002", "status": "9", "replaces": [] },
+    { "id": "c1", "product": "003", "status": "1", "replaces": [] },
+    { "id": "a0", "product": "001", "status": "0", "replaces": [] }
+  ]
+}
