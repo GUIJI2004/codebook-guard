@@ -2,7 +2,7 @@
 
 A batch arrives with four inspection statuses, **1, 1, 0, 9**. Did two products pass, or just one? The answer depends on which factory sent the batch. Both factories can provide a valid Knolo search receipt.
 
-This local demonstration for [Knolo Challenge #294, Lane 3](https://github.com/HiveForensics-AI/knolo-core/issues/294) uses two fictional deliveries with identical CSV bytes. The receiver selects the expected factory from a trusted delivery manifest before interpreting a row. [Lost the labels?](#when-the-shipping-labels-are-lost) A count of lots can sometimes settle a shipment-level question even then.
+This local demonstration for [Knolo Challenge #294, Lane 3](https://github.com/HiveForensics-AI/knolo-core/issues/294) uses two fictional deliveries with identical CSV bytes. The receiver selects the expected factory from a trusted delivery manifest before interpreting a row. [Lost the labels?](RECEIVING.md) A count of lots can sometimes settle a shipment-level question even then.
 
 | Expected delivery | Code 1 | Code 0 | Code 9 | Correct pack | Other valid pack |
 | --- | --- | --- | --- | --- | --- |
@@ -10,6 +10,10 @@ This local demonstration for [Knolo Challenge #294, Lane 3](https://github.com/H
 | B | Fail | Pass | Uninspected | 1/3 pass | Rejected |
 
 Uninspected products stay out of the denominator. If no products were inspected, the rate is undefined and the calculator returns null.
+
+**What if the labels were lost?** Take three lots marked `00`, `0`, `1`. One comes from A. The third label alone settles whether at least three of the four products passed. A handwritten B on that label can still be wrong.
+
+[See five handoffs side by side](HANDOFF.md) · [Try your own ledger](RECEIVING.md) · [Check the two pins](#replay-the-archived-searches)
 
 ## Reproduce locally
 
@@ -22,37 +26,24 @@ npm run check
 
 The first command installs locked dependencies. The checks run locally without a model, API key, database or hosted service. Run `npm test` to check the calculator, delivery rules and archived evidence. Run `npm run verify` to rebuild the images and exercise the live stdio server.
 
+For the receiver alone, run `npm run handoff`. This verifies both archived receipts, reads the two cards over MCP and checks [the published comparison](HANDOFF.md) against five freshly computed results. It needs neither the factory source JSON nor a rebuild.
+
+```sh
+node scripts/receive.mjs
+node scripts/receive.mjs data/question.json data/copy.json
+node scripts/receive.mjs data/question.json data/rechecked.json
+```
+
+Look at `supplied` in the JSON. The first run requests lot 3. The second asks to recheck the copy. The last finds 4 of 4 under the supplied count. Under `ifCountOffByOne`, the same evidence still leaves the answer open. [The receiving guide](RECEIVING.md) explains the shortest request, partial returns and the error assumptions.
+
+## What a full check does
+
 1. [Build two V5 images](scripts/verify.mjs) with Knolo Box from the [A](data/factory-a.json) and [B](data/factory-b.json) mappings. Only the generated text card for that factory is in scope. Export checks run without overrides.
 2. Start the local MCP server for each image. Search for `inspection status` and retrieve the matching object at the returned state root. Compare the complete card with its source.
 3. Export each search receipt with caller redaction, then verify and cite it against its own exported image with Knolo CLI 6.2.11. The public query text remains visible.
 4. [Check the delivery](src/assess.mjs) against the [fixed pins and CSV digest](data/manifest.json). Try both correct pairings and both swaps. Only matching deliveries reach the [calculator](src/quality.mjs).
 
 The archived evidence lives in [evidence/A](evidence/A/) and [evidence/B](evidence/B/). A fresh run writes only to a new directory under `.local/`. The check compares the rebuilt images and policies with the archived copies. The images must match the pinned digests across runs. Receipt IDs and timestamps may vary. Keep machine-specific configurations and raw audit directories local.
-
-## When the shipping labels are lost
-
-A receiving clerk has two lots, `0` and `00`. A separate ledger says one whole lot came from A and the other from B. Can the shipment reach a **fictional target of 75%** of inspected products passing?
-
-| Sender of lot 1 | Sender of lot 2 | Passing | Consistent with the ledger? |
-| --- | --- | --- | --- |
-| A | A | 0/3 | No |
-| A | B | 2/3 | Yes |
-| B | A | 1/3 | Yes |
-| B | B | 3/3 | No |
-
-Without the count the answer is `ASK`. With the count the answer is `BELOW`, even though the clerk cannot identify a single passing product. The [solver](src/bounds.mjs) uses the two codebooks just retrieved over MCP and checked against the manifest. The ledger is a separate, trusted input. Neither search verifies it.
-
-Try a copy of [receiving.json](data/receiving.json) with `npm run verify -- my-ledger.json`. Each string is one lot, one status digit per product. Keep leading zeros. The inclusive `aCount` range counts **lots from A**, including lots with only uninspected products. Set the two flags to true only if every lot comes from a single factory and A and B are the only possible sources.
-
-| `lots` | `aCount` | Passing bounds | Decision |
-| --- | --- | --- | --- |
-| `["111","000"]` | `[1,1]` | 0–6 of 6 | ASK |
-| `["119","119","119","119"]` | `[3,3]` | 6 of 8 | MEETS |
-| same four lots | `[2,4]` | 4–8 of 8 | ASK |
-
-`lo` and `hi` are attainable extremes. `low` and `high` give one sender string for each, in input order. Intermediate counts can be impossible. `MEETS` requires even the minimum to reach the target, `BELOW` requires even the maximum to miss it. For `ASK`, recover more shipping information. These are aggregate checks only. Do not use them to release individual products.
-
-Start with every lot assigned to B. Switching one to A changes the passing count by its A passes minus its B passes. For exactly *k* switches, the *k* smallest changes minimize the total by an exchange argument. The *k* largest maximize it. Scan both sorted prefix sums over the allowed counts. This costs O(rows + lots × log(lots)) time. The two books must agree on which products are inspected, and at least one must be inspected. [Tests](tests/bounds.test.mjs) compare both witnesses and decisions with every assignment on 10,756 small inputs.
 
 ## Replay the archived searches
 
