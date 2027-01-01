@@ -11,9 +11,9 @@ This local demonstration for [Knolo Challenge #294, Lane 3](https://github.com/H
 
 Uninspected products stay out of the denominator. If no products were inspected, the rate is undefined and the calculator returns null.
 
-**What if the labels were lost?** Take three lots marked `00`, `0`, `1`. One comes from A. The third label alone settles whether at least three of the four products passed. A handwritten B on that label can still be wrong.
+**What if the labels were lost?** Take three lots marked `00`, `0`, `1`. One comes from A. The third label alone settles whether at least three of the four products passed. A handwritten B on that label can still be wrong. Even a copy with exactly one A can have two labels swapped.
 
-[See five handoffs side by side](HANDOFF.md) · [Try your own ledger](RECEIVING.md) · [Check the two pins](#replay-the-archived-searches)
+[See seven handoffs side by side](HANDOFF.md) · [Try your own ledger](RECEIVING.md) · [Check the two pins](#replay-the-archived-searches)
 
 ## Reproduce locally
 
@@ -26,7 +26,7 @@ npm run check
 
 The first command installs locked dependencies. The checks run locally without a model, API key, database or hosted service. Run `npm test` to check the calculator, delivery rules and archived evidence. Run `npm run verify` to rebuild the images and exercise the live stdio server.
 
-For the receiver alone, run `npm run handoff`. This verifies both archived receipts, reads the two cards over MCP and checks [the published comparison](HANDOFF.md) against five freshly computed results. It needs neither the factory source JSON nor a rebuild.
+For the receiver alone, run `npm run handoff`. This verifies both archived receipts, reads the two cards over MCP and checks [the published comparison](HANDOFF.md) against seven freshly computed results. It needs neither the factory source JSON nor a rebuild.
 
 ```sh
 node scripts/receive.mjs

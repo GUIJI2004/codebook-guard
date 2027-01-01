@@ -2,7 +2,7 @@
 
 Three lots arrive marked **00**, **0**, **1**. Factory A passes 1 and B passes 0. The ledger says A sent one lot. Can at least three of the four inspected products pass under every possible assignment?
 
-Read each row as a separate scenario. The last row corrects the copy in the preceding row. The two right columns use exactly the same Knolo evidence.
+Read each row as a separate scenario. Each correction applies only to the copy just above it. The two right columns use exactly the same Knolo evidence.
 
 | Available records | Exactly one A lot | Zero to two A lots |
 |---|---|---|
@@ -11,8 +11,12 @@ Read each row as a separate scenario. The last row corrects the copy in the prec
 | [Original B for lot 3](data/labels.json) | **BELOW** 1–2/4 · Settled | **ASK** 0–3/4 · Get lots 1, 2 |
 | [Copied B for lot 3](data/copy.json) | **ASK** 1–4/4 · Recheck lot 3 | **ASK** 0–4/4 · Need more records |
 | [Original corrects the copy to A](data/rechecked.json) | **MEETS** 4/4 · Settled | **ASK** 2–4/4 · Need more records |
+| [Copied BBA with up to two errors](data/swap.json) | **ASK** 1–4/4 · Recheck lot 3 | **ASK** 1–4/4 · Recheck lots 1, 2, 3 |
+| [Original corrects lot 3 to B](data/checked-swap.json) | **BELOW** 1–2/4 · Settled | **ASK** 1–3/4 · Recheck lots 1, 2 |
 
-**Get** lists one shortest set of original labels guaranteed to settle the question in one trip. **Recheck** identifies a copied entry to read again at the source, assuming at most one transcription error. **ASK** means two compatible records give different verdicts.
+**Get** lists one shortest set of original labels guaranteed to settle the question in one trip. **Recheck** lists copied entries to read again at the source, under the stated error limit. **ASK** means two compatible records give different verdicts.
+
+**Why a matching count can mislead.** The last copy, BBA, contains exactly one A. If only one letter could be wrong, that count would rule out every change. With two possible errors, ABB and BAB also fit. Reading just the third original settles the exact-count case. If lot 3 came from B, the remaining possibilities are ABB and BAB, both below target.
 
 ## Check the extremes yourself
 
@@ -25,6 +29,8 @@ Each letter gives the sender of one lot, from left to right. For example, BBA me
 | Original B for lot 3 | ABB · 1 | BAB · 2 |
 | Copied B for lot 3 | ABB · 1 | BBA · 4 |
 | Original corrects the copy to A | BBA · 4 | BBA · 4 |
+| Copied BBA with up to two errors | ABB · 1 | BBA · 4 |
+| Original corrects lot 3 to B | ABB · 1 | BAB · 2 |
 
 ## What the receipts cover
 

@@ -17,7 +17,7 @@ function readPairs(pairs, count) {
 }
 
 // The caller checks ledgerSha256. The receiver must independently establish
-// whether these are originals or a transcription with at most one error.
+// whether these are originals or a transcription bounded by the stated error count.
 export function applyReturn(ledger, books, record) {
   const { lots, aCount } = ledger;
   const fields = Object.keys(record).sort().join(',');
@@ -26,9 +26,9 @@ export function applyReturn(ledger, books, record) {
     const oneTrip = result.label === 'ASK' ? collect(ledger, books, record.labels) : [];
     return { result, oneTrip };
   }
-  if (record.source !== 'copy' || record.maxErrors !== 1
+  if (record.source !== 'copy' || ![1, 2].includes(record.maxErrors)
       || fields !== 'labels,ledgerSha256,maxErrors,rechecked,source') {
-    throw new Error('Declare originals or a copy with maxErrors 1 and rechecked labels');
+    throw new Error('Declare originals or a copy with maxErrors 1 or 2 and rechecked labels');
   }
   // Validate model and count before excluding alternatives by feasibility.
   solve(lots, aCount, books, ledger);
@@ -39,35 +39,74 @@ export function applyReturn(ledger, books, record) {
     if (!copy.has(id)) throw new Error('Recheck must refer to a copied label');
   }
 
+  const ids = [...copy.keys()].sort((a, b) => a - b);
   const cases = [];
-  for (const id of [0, ...copy.keys()]) {
-    const fixed = new Map(copy);
-    if (id) fixed.set(id, copy.get(id) === 'A' ? 'B' : 'A');
-    if ([...checked].some(([i, f]) => fixed.get(i) !== f)) continue;
-    const count = [...fixed.values()].filter(x => x === 'A').length;
-    if (count > aCount[1] || count + lots.length - copy.size < aCount[0]) continue;
-    cases.push({ id, ...solve(lots, aCount, books, ledger, [...fixed]) });
+  // A set bit means the corresponding copied value was wrong.
+  function consider(mask) {
+    const fixed = ids.map((id, i) => {
+      const sender = copy.get(id);
+      const other = sender === 'A' ? 'B' : 'A';
+      return [id, mask & (1 << i) ? other : sender];
+    });
+    if (fixed.some(([i, f]) => checked.has(i) && checked.get(i) !== f)) return;
+    const count = fixed.filter(([, f]) => f === 'A').length;
+    if (count > aCount[1] || count + lots.length - fixed.length < aCount[0]) return;
+    cases.push({ mask, ...solve(lots, aCount, books, ledger, fixed) });
   }
-  if (!cases.length) throw new Error('Inconsistent even allowing one transcription error');
+  consider(0);
+  for (let i = 0; i < ids.length; i++) {
+    consider(1 << i);
+    if (record.maxErrors === 2) {
+      for (let j = 0; j < i; j++) consider((1 << i) | (1 << j));
+    }
+  }
+  if (!cases.length) throw new Error('Inconsistent with the declared transcription limit');
 
   const min = cases.reduce((a, b) => a.lo <= b.lo ? a : b);
   const max = cases.reduce((a, b) => a.hi >= b.hi ? a : b);
   const { n } = min;
   const label = min.lo * 4 >= n * 3 ? 'MEETS' : max.hi * 4 < n * 3 ? 'BELOW' : 'ASK';
   const result = { lo: min.lo, hi: max.hi, n, label, low: min.low, high: max.high };
-  const unchanged = cases.find(x => x.id === 0);
-  const report = { result, copyConsistent: Boolean(unchanged) };
+  const report = {
+    result, maxErrors: record.maxErrors, copyConsistent: cases.some(x => x.mask === 0),
+  };
   if (cases.some(x => x.label === 'ASK')) {
     return { ...report, action: 'GET_MORE_LABELS', recheck: null };
   }
 
-  // If the copy itself is feasible, every opposite verdict differs from it
-  // in one necessary position. Otherwise exactly one label is wrong. Checking
-  // the smaller verdict group distinguishes it from all other possibilities.
+  if (label !== 'ASK') return { ...report, action: 'SETTLED', recheck: [] };
   const yes = cases.filter(x => x.label === 'MEETS');
   const no = cases.filter(x => x.label === 'BELOW');
+  // With one error, either each opposite correction must be checked
+  // against the unchanged copy, or exactly one bit is wrong and testing
+  // the smaller verdict group suffices. Keep this path linear in cases.
+  const unchanged = cases.find(x => !x.mask);
   const target = unchanged ? cases.filter(x => x.label !== unchanged.label)
     : (yes.length <= no.length ? yes : no);
-  const recheck = target.map(x => x.id).sort((a, b) => a - b);
-  return { ...report, action: recheck.length ? 'CHECK_ORIGINALS' : 'SETTLED', recheck };
+  const recheck = record.maxErrors === 1
+    ? target.map(x => ids[31 - Math.clz32(x.mask)])
+    : shortestCheck(ids, yes, no);
+  return { ...report, action: 'CHECK_ORIGINALS', recheck };
+}
+
+// A request fails if two opposite verdicts agree at every checked position.
+// Mark each pair's entire agreement set, then all subsets. Since the copy
+// is common to both candidates, their difference is the XOR of corrections.
+function shortestCheck(ids, yes, no) {
+  const full = (1 << ids.length) - 1;
+  const fails = new Uint8Array(full + 1);
+  for (const a of yes) {
+    for (const b of no) fails[full ^ a.mask ^ b.mask] = 1;
+  }
+  let best = full;
+  const size = new Uint8Array(full + 1);
+  for (let i = 1; i <= full; i++) size[i] = size[i & (i - 1)] + 1;
+  for (let mask = full; mask > 0; mask--) {
+    if (fails[mask]) {
+      for (let bits = mask; bits; bits &= bits - 1) fails[mask ^ (bits & -bits)] = 1;
+    } else if (size[mask] <= size[best]) {
+      best = mask;
+    }
+  }
+  return ids.filter((_, i) => best & (1 << i));
 }

@@ -1,0 +1,25 @@
+{
+  "ledgerSha256": "e9fbaf275170d9d043c460f073d7611a687221757f85ca3aa7fe11b61bb46c56",
+  "labels": [
+    [
+      1,
+      "B"
+    ],
+    [
+      2,
+      "B"
+    ],
+    [
+      3,
+      "A"
+    ]
+  ],
+  "source": "copy",
+  "maxErrors": 2,
+  "rechecked": [
+    [
+      3,
+      "B"
+    ]
+  ]
+}

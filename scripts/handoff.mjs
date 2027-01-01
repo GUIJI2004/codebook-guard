@@ -14,12 +14,14 @@ const entries = [
   ['Original B for lot 3', 'labels'],
   ['Copied B for lot 3', 'copy'],
   ['Original corrects the copy to A', 'rechecked'],
+  ['Copied BBA with up to two errors', 'swap'],
+  ['Original corrects lot 3 to B', 'checked-swap'],
 ].map(([title, file]) => ({
   title, file, report: decide(pair, input, file === 'question' ? null : read(file)),
 }));
 
 function next(step) {
-  if (step.action === 'CHECK_ORIGINALS') return 'Recheck lot ' + step.recheck.join(', ');
+  if (step.action === 'CHECK_ORIGINALS') return 'Recheck lot' + (step.recheck.length > 1 ? 's ' : ' ') + step.recheck.join(', ');
   if (step.action === 'GET_MORE_LABELS') return 'Need more records';
   if (step.result.label !== 'ASK') return 'Settled';
   return step.oneTrip === null ? 'Planner limit' : 'Get lot' + (step.oneTrip.length > 1 ? 's ' : ' ') + step.oneTrip.join(', ');
@@ -35,7 +37,7 @@ const lines = [
   'Three lots arrive marked **00**, **0**, **1**. Factory A passes 1 and B passes 0. ' +
   'The ledger says A sent one lot. Can at least three of the four inspected products pass under every possible assignment?',
   '',
-  'Read each row as a separate scenario. The last row corrects the copy in the preceding row. ' +
+  'Read each row as a separate scenario. Each correction applies only to the copy just above it. ' +
   'The two right columns use exactly the same Knolo evidence.',
   '',
   '| Available records | Exactly one A lot | Zero to two A lots |',
@@ -45,8 +47,13 @@ const lines = [
     cell(report.ifCountOffByOne) + ' |'),
   '',
   '**Get** lists one shortest set of original labels guaranteed to settle the question in one trip. ' +
-  '**Recheck** identifies a copied entry to read again at the source, assuming at most one transcription error. ' +
+  '**Recheck** lists copied entries to read again at the source, under the stated error limit. ' +
   '**ASK** means two compatible records give different verdicts.',
+  '',
+  '**Why a matching count can mislead.** The last copy, BBA, contains exactly one A. ' +
+  'If only one letter could be wrong, that count would rule out every change. ' +
+  'With two possible errors, ABB and BAB also fit. Reading just the third original settles the exact-count case. ' +
+  'If lot 3 came from B, the remaining possibilities are ABB and BAB, both below target.',
   '',
   '## Check the extremes yourself',
   '',
@@ -79,6 +86,6 @@ if (process.argv[2] === '--print') {
   process.stdout.write(text);
 } else {
   assert.equal(text, readFileSync(join(root, 'HANDOFF.md'), 'utf8'), 'Receiving example changed');
-  console.log('Both receipts replayed. Five handoffs match HANDOFF.md.');
-  for (const line of lines.slice(8, 13)) console.log(line);
+  console.log('Both receipts replayed. Seven handoffs match HANDOFF.md.');
+  for (const line of lines.slice(8, 8 + entries.length)) console.log(line);
 }

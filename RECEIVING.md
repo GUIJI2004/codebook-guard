@@ -85,6 +85,19 @@ In the [first return](data/copy.json), the clerk typed B for lot 3. It could be 
 | GET_MORE_LABELS | Even perfect transcription might leave the verdict unknown. Obtain more records. To switch to originals, include only independently checked labels. |
 | SETTLED | Every feasible reading gives the same verdict under the stated assumptions. |
 
-The [copy check](src/returns.mjs) considers the typed values and each possible one-place correction. If the uncorrected copy is possible, every individual correction that could change its verdict must be rechecked. If the copy is impossible, exactly one label must change. Checking all positions in the smaller verdict group is sufficient and minimal. This shortest-list claim requires that the copied lots would settle the result if read correctly.
+The [copy check](src/returns.mjs) with a one-error limit considers the typed values and each possible one-place correction. If the uncorrected copy is possible, every individual correction that could change its verdict must be rechecked. If the copy is impossible, exactly one label must change. Checking all positions in the smaller verdict group is sufficient and minimal. This shortest-list claim requires that the copied lots would settle the result if read correctly.
 
-**Boundary case.** Two transposed labels can preserve the count and reverse the result. For lots `1` and `0` with one A, AB gives two passes and BA gives zero. If more than one error is plausible, use independently checked originals. The program cannot establish how many errors occurred or validate the source of a recheck.
+### When two labels may be wrong
+
+Two transposed labels preserve the count. For lots `1` and `0` with one A, AB gives two passes and BA gives zero. The single-error assumption rules out the swap. If up to two copied values might be wrong, explicitly set `maxErrors` to 2. This also allows two changes in the same direction.
+
+```sh
+node scripts/receive.mjs data/question.json data/swap.json
+node scripts/receive.mjs data/question.json data/checked-swap.json
+```
+
+The [copy](data/swap.json) says BBA. With exactly one A, a single typo is impossible. With a possible swap both ABB and BAB become feasible. Read lot 3. An [original B](data/checked-swap.json) leaves both of those records and rules out BBA, settling the shipment below target. You still do not know where the other error is.
+
+For at most two errors the receiver tries the unchanged copy, each single change and every pair of changes. It filters them by the ledger and any trusted rechecks. At 18 copied labels this means at most 172 candidate readings. If any reading leaves an open question even after seeing all copied originals, the clerk needs additional records. Otherwise, each pair of readings with opposite verdicts rules out rechecking only the positions where they agree. Mark every such agreement set and every subset of it. A smallest unmarked set distinguishes every opposite pair. This last step uses O(k × 2^k) operations and O(2^k) space for k copied labels, capped at 18. The [direct test](tests/transcription.test.mjs) compares requests with all smaller subsets on short ledgers.
+
+Choose the error bound before reading the result. Only the A/B values can be wrong in this model. The receiver cannot detect arbitrary errors, wrong lot numbers or unreliable originals. If the assumed bound or shipment identity is uncertain, establish them independently before using any decision.
