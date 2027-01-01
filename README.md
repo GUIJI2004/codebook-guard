@@ -19,6 +19,16 @@ Uninspected products stay out of the denominator. If no products were inspected,
 
 **Which original label should you request?** [Try three versions of one shipment](COLLECT.md). The same three report totals can be undecided, certain or impossible depending on the original label on lot 2.
 
+## Check a decision in your browser
+
+Open [desk.html](desk.html) from a downloaded copy in a modern browser. The example runs offline with JavaScript and does not need npm. GitHub displays the file as source.
+
+1. Leave lots 1 and 2 unchecked. Compare the eight reports before and after exchanging their labels. Both shipments agree on all 46 visible lots. Expand **View both assignments** to trace a pass total.
+2. Try to find the one safe pair. The page checks all 1,128 exchanges against the two codebooks and the report dictionary. It uses supporting examples from the [pickup proof](COLLECT.md#checking-a-large-pickup) and never runs the optimizer.
+3. Switch to **Two deliveries**. Return the ticket from the other truck. Even with the same report, a mismatched delivery reference must stop the decision.
+
+The browser checks fixture arithmetic against an embedded snapshot. To check that snapshot against the images and receipt bundles, install as below and run **`node scripts/proof-desk.mjs`**. The [replay guide](DESK.md) explains which checks run where.
+
 ## Reproduce locally
 
 Use Node.js 24 and npm. From the repository root, run
